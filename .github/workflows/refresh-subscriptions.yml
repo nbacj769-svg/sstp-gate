@@ -1,0 +1,25 @@
+name: refresh-subscriptions
+on:
+  schedule:
+    - cron: "12 20 * * *"   # 04:12 Asia/Shanghai
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - run: python3 scripts/refresh_jp.py
+      - run: python3 scripts/refresh_us.py || true  # US pool: keep last good file if fetch fails
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add vpngate-jp.yaml vpngate-us.yaml
+          git diff --cached --quiet || git commit -m "refresh JP+US subscriptions"
+          git push
